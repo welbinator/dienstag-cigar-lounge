@@ -163,7 +163,7 @@ const rules = [
       <div id="form-success" class="success-card" hidden>
         <p class="eyebrow">Application received</p>
         <h2>You're in line.</h2>
-        <p>Thank you for applying. We'll be in touch with next steps. If you have any questions in the meantime, reach out to <a href="mailto:membership@dienstagcigars.com" class="email-link">membership@dienstagcigars.com</a>.</p>
+        <p>Your email client should have opened with the application pre-filled. Just hit send. If it didn't open automatically, email <a href="mailto:membership@dienstagcigars.com" class="email-link">membership@dienstagcigars.com</a> directly and we'll get you sorted.</p>
       </div>
 
     </div>
@@ -326,63 +326,53 @@ const rules = [
   const errorBox = document.getElementById("form-error");
   const submitBtn = document.getElementById("submit-btn");
 
-  form?.addEventListener("submit", async (e) => {
+  form?.addEventListener("submit", (e) => {
     e.preventDefault();
     errorBox.hidden = true;
 
     const data = Object.fromEntries(new FormData(form));
 
-    // Validate age
     if (!data.age_confirmed) {
       showError("You must confirm you are at least 21 years old.");
       return;
     }
-    // Validate rules
     if (!data.rules_agreed) {
       showError("Please read and agree to the house rules to continue.");
       return;
     }
-    // Validate tier
     if (!data.tier) {
       showError("Please select a membership tier.");
       return;
     }
 
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Submitting...";
+    const body = [
+      "DIENSTAG CIGAR LOUNGE — MEMBERSHIP APPLICATION",
+      "",
+      "Full name:       " + (data.full_name?.trim() || ""),
+      "Preferred name:  " + (data.preferred_name?.trim() || "—"),
+      "Email:           " + (data.email?.trim() || ""),
+      "Mobile:          " + (data.mobile?.trim() || ""),
+      "",
+      "Membership tier: " + data.tier,
+      "Preferred term:  " + (data.preferred_term || "Not specified"),
+      "",
+      "Age confirmed (21+): Yes",
+      "House rules agreed:  Yes",
+      "",
+      "---",
+      "This is a nonbinding reservation. No payment has been collected.",
+    ].join("\n");
 
-    try {
-      const res = await fetch("/api/apply", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name:       data.full_name?.trim(),
-          preferred_name:  data.preferred_name?.trim(),
-          email:           data.email?.trim(),
-          mobile:          data.mobile?.trim(),
-          tier:            data.tier,
-          preferred_term:  data.preferred_term || null,
-          age_confirmed:   !!data.age_confirmed,
-          rules_agreed:    !!data.rules_agreed,
-          website_hp:      data.website_hp || "",
-        }),
-      });
+    const subject = encodeURIComponent("Membership Application — " + (data.full_name?.trim() || "") + " (" + data.tier + ")");
+    const bodyEncoded = encodeURIComponent(body);
+    window.location.href = "mailto:membership@dienstagcigars.com?subject=" + subject + "&body=" + bodyEncoded;
 
-      const json = await res.json();
-      if (json.ok) {
-        form.hidden = true;
-        successCard.hidden = false;
-        successCard.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else {
-        showError(json.error || "Something went wrong. Please try again.");
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Submit application";
-      }
-    } catch {
-      showError("Could not connect. Please try again or email membership@dienstagcigars.com.");
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Submit application";
-    }
+    // Show success note after a brief delay (mailto window opens separately)
+    setTimeout(() => {
+      form.hidden = true;
+      successCard.hidden = false;
+      successCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 800);
   });
 
   function showError(msg) {
