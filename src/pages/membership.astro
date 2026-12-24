@@ -1,58 +1,294 @@
 ---
 import Layout from "../layouts/Layout.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const perks = [
-  { t: "Your own locker", d: "A personal humidor locker to store your cigars on-site — always at the right humidity, always waiting for you." },
-  { t: "A standing seat", d: "You're not a guest here, you're a regular. Come in, sit down, and settle into the room whenever you like." },
-  { t: "First to know", d: "Members hear about tastings, releases, and lounge events before anyone else." },
-  { t: "The full bar, next door", d: "WineStyles' whiskey and wine are always a few steps away — bring a pour back to your chair." },
+
+const tiers = [
+  {
+    id: "officer",
+    name: "Officer",
+    price: "$50",
+    tagline: "The foundation of the German tradition.",
+    description: "Officers formed the bedrock of the German Empire whose influence went beyond Germany's borders. Many of the customs and courtesies instituted in our military were given to us by the Germans, including the long-time tradition of smoking cigars. As an Officer, you will be offered discounts on cigars, receive exclusive invitations to events, and be granted access during members-only hours. You will also be invited to smoke the Cigar of the Month with Chancellors and Kaisers.",
+    featured: false,
+    founder: false,
+    perks: [
+      { label: "Cigar discount", value: "5%" },
+      { label: "Full box discount", value: "5%" },
+      { label: "Extended hours", value: "✓" },
+      { label: "Exclusive event invites", value: "✓" },
+      { label: "Cigar of the Month", value: "✓" },
+      { label: "Members-only Sundays", value: "✓" },
+    ],
+  },
+  {
+    id: "chancellor",
+    name: "Chancellor",
+    price: "$60",
+    tagline: "In honor of the Iron Chancellor.",
+    description: "Otto von Bismarck, in addition to having a fantastic mustache, was the first Chancellor of Germany, the architect of German unification, an all-time great statesman, and noted cigar lover. Like the Kaiser, Bismarck was said to smoke between five and ten cigars per day. In honor of the Iron Chancellor, you are offered a generous package of discounts, exclusive invitations to events, access to Dienstag's poker chip system, as well as membership hours and Sundays.",
+    featured: false,
+    founder: false,
+    perks: [
+      { label: "Poker chips (box purchases)", value: "✓" },
+      { label: "Cigar discount", value: "10%" },
+      { label: "Merch discount", value: "5%" },
+      { label: "Full box discount", value: "10%" },
+      { label: "Extended hours", value: "✓" },
+      { label: "Exclusive event invites", value: "✓" },
+      { label: "Guest passes to events", value: "1" },
+      { label: "Cigar of the Month", value: "✓" },
+      { label: "Members-only Sundays", value: "✓" },
+    ],
+  },
+  {
+    id: "kaiser",
+    name: "Kaiser",
+    price: "$100",
+    tagline: "The highest rank. The full experience.",
+    description: "Dienstag Cigar Lounge was named in honor of the weekly ritual held by Kaiser Wilhelm I, the first emperor of Germany, with diplomats, generals, politicians, and other important individuals where royal protocol was dropped and attendees were expected to discuss the important issues facing the empire candidly. Kaiser Wilhelm I referred to this ritual as Dienstagzirkel, the Tuesday Circle. The Kaiser Club is at the top, afforded privileges such as extended hours, exclusive events, members-only Sundays, an exclusive locker, and generous discounts.",
+    featured: true,
+    founder: false,
+    perks: [
+      { label: "Personal locker", value: "✓" },
+      { label: "Poker chips (box purchases)", value: "✓" },
+      { label: "Cigar discount", value: "10%" },
+      { label: "Merch discount", value: "10%" },
+      { label: "Full box discount", value: "20%" },
+      { label: "Extended hours", value: "✓" },
+      { label: "Exclusive event invites", value: "✓" },
+      { label: "Guest passes to events", value: "2" },
+      { label: "Cigar of the Month", value: "✓" },
+      { label: "Members-only Sundays", value: "✓" },
+    ],
+  },
+  {
+    id: "founder",
+    name: "Founder",
+    price: "$100",
+    tagline: "Limited. Locked in for life.",
+    description: "The Founders Club will hold a special place in Dienstag Cigar Lounge. This group is the bedrock of the institution. You believed in this enterprise before we opened our doors, and to say thank you, this group will be granted special privileges not available to anyone else. Founding members will also receive an invitation to a private gathering held exclusively in their honor. The details of this occasion shall remain a closely guarded secret. The window to become a Founder will close forever at a date to be announced.",
+    featured: false,
+    founder: true,
+    perks: [
+      { label: "Personalized keepsake", value: "✓" },
+      { label: "Price locked for life", value: "✓" },
+      { label: "Personal locker", value: "✓" },
+      { label: "Shared locker option", value: "✓" },
+      { label: "Poker chips (box purchases)", value: "✓" },
+      { label: "Cigar discount", value: "10%" },
+      { label: "Merch discount", value: "10%" },
+      { label: "Full box discount", value: "20%" },
+      { label: "Extended hours", value: "✓" },
+      { label: "Exclusive event invites", value: "✓" },
+      { label: "Guest passes to events", value: "2" },
+      { label: "Cigar of the Month", value: "✓" },
+      { label: "Members-only Sundays", value: "✓" },
+    ],
+  },
+];
+
+const notes = [
+  "All tiers require three months of dues up front. A 5% discount applies when paying six months at once; 10% when paying annually.",
+  "Lockers are limited and assigned on a first-come, first-served basis. Priority is given to Chancellors and above.",
+  "The poker chip program is a loyalty program where members receive a chip for store credit with each full box purchase. Full details to be published.",
+  "Members will be offered extended hours, including access after closing.",
+  "Sundays are for members only.",
+  "Members will be given an opportunity to smoke the Cigar of the Month before the general public. Full details to be published.",
+  "Guest passes to exclusive events are included at Chancellor and above. Membership benefits do not extend to guests.",
+  "Founders wishing to share a locker may list both names on the application. Limit of two per shared locker.",
+  "This program will continue to evolve and expand so members will be offered the best experience imaginable.",
 ];
 ---
-<Layout title="Membership — Dienstag Cigar Lounge" active="membership" description="Monthly membership with a personal cigar locker at Dienstag Cigar Lounge, North Liberty, Iowa.">
+
+<Layout title="Membership — Dienstag Cigar Lounge" active="membership" description="Four membership tiers at Dienstag Cigar Lounge: Officer, Chancellor, Kaiser, and Founder. North Liberty, Iowa's members-only cigar lounge.">
+
   <section class="page-head">
     <div class="wrap">
       <p class="eyebrow rise">Membership</p>
-      <h1 class="rise">A place that's<br /><em>yours.</em></h1>
-      <p class="lead rise">Membership at Dienstag is monthly and simple: your own locker, your own seat, and a room that feels like it was waiting for you. Here's what comes with it.</p>
+      <h1 class="rise">Smoke like<br /><em>a Kaiser.</em></h1>
+      <p class="lead rise">Four tiers. One room. A tradition worth joining. All applications are non-binding and reserve your place in line.</p>
     </div>
   </section>
 
-  <section>
+  <section class="tiers-section">
     <div class="wrap">
-      <div class="perk-grid">
-        {perks.map((p, i) => (
-          <article class="card perk rise">
-            <span class="card-mark">{String(i + 1).padStart(2, "0")}</span>
-            <h3>{p.t}</h3>
-            <p>{p.d}</p>
+      <div class="tier-grid">
+        {tiers.map((tier) => (
+          <article class={`tier-card rise ${tier.featured ? "tier-featured" : ""} ${tier.founder ? "tier-founder" : ""}`}>
+            {tier.founder && <div class="tier-badge">Limited — Founding Members Only</div>}
+            {tier.featured && <div class="tier-badge tier-badge-featured">Most privileges</div>}
+            <div class="tier-head">
+              <h2 class="tier-name">{tier.name}</h2>
+              <div class="tier-price">
+                <span class="tier-amount">{tier.price}</span>
+                <span class="tier-period">/mo</span>
+              </div>
+              <p class="tier-tagline">{tier.tagline}</p>
+            </div>
+            <ul class="perk-list">
+              {tier.perks.map((perk) => (
+                <li class="perk-row">
+                  <span class="perk-label">{perk.label}</span>
+                  <span class={`perk-val ${perk.value === "✓" ? "perk-check" : ""}`}>{perk.value}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="tier-desc">{tier.description}</p>
           </article>
         ))}
       </div>
     </div>
   </section>
 
-  <section class="band">
-    <div class="wrap join-card rise">
-      <p class="eyebrow">Monthly membership</p>
-      <h2>Reserve your locker.</h2>
-      <p class="join-sub">We're setting up membership now and building the first roster. Reach out and we'll walk you through pricing, lockers, and opening details — and hold a spot for you.</p>
-      <a class="btn btn-solid" href={`${base}/contact`}>Request Membership</a>
-      <p class="fine muted">Pricing and locker availability confirmed directly — no guesswork, no surprises.</p>
+  <section class="notes-section">
+    <div class="wrap">
+      <p class="eyebrow rise">Program Details</p>
+      <h2 class="rise">What you should know.</h2>
+      <ul class="notes-list">
+        {notes.map((note) => (
+          <li class="note-item rise">{note}</li>
+        ))}
+      </ul>
     </div>
   </section>
 
-  <style>
-    .page-head { padding-top: 5rem; padding-bottom: 2rem; }
-    .page-head h1 { margin: 0.6rem 0 1.2rem; }
-    .page-head h1 em { color: var(--gold); font-style: italic; }
-    .lead { font-size: 1.2rem; max-width: 54ch; color: var(--cream); opacity: 0.9; }
-    .perk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
-    .perk h3 { margin: 0.8rem 0 0.6rem; }
-    .band { background: linear-gradient(120deg,#0f1216,#16202b); border-block: 1px solid var(--walnut); }
-    .join-card { max-width: 640px; text-align: center; margin-inline: auto; }
-    .join-card h2 { margin: 0.4rem 0 1rem; }
-    .join-sub { max-width: 48ch; margin: 0 auto 1.8rem; }
-    .fine { font-size: 0.8rem; margin-top: 1.2rem; }
-    @media (max-width: 860px) { .perk-grid { grid-template-columns: 1fr; } }
-  </style>
+  <section class="apply-section band">
+    <div class="wrap apply-card rise">
+      <p class="eyebrow">Reserve your place</p>
+      <h2>Apply for membership.</h2>
+      <p class="apply-sub">The application is non-binding and reserves your place in line. Lockers are limited and given on a first-come, first-served basis.</p>
+      <div class="apply-actions">
+        <a
+          class="btn btn-solid"
+          href="https://www.dropbox.com/scl/fi/e5d38d9fd7ujovt7skrde/Dienstag-Membership-Reservation-Application.pdf?rlkey=7a7e6g7976ohc8sgjn558yd8g&st=655ym11s&dl=0"
+          target="_blank"
+          rel="noopener"
+        >Download Application (PDF)</a>
+        <a
+          class="btn btn-ghost"
+          href="https://www.dropbox.com/request/nxi9x1sla9kawhds2tlv"
+          target="_blank"
+          rel="noopener"
+        >Upload Completed Application</a>
+      </div>
+      <p class="apply-email">Or email your completed application to <a class="email-link" href="mailto:membership@dienstagcigars.com">membership@dienstagcigars.com</a></p>
+    </div>
+  </section>
+
 </Layout>
+
+<style>
+  .page-head { padding-top: 5rem; padding-bottom: 2rem; }
+  .page-head h1 { margin: 0.6rem 0 1.2rem; }
+  .page-head h1 em { color: var(--gold); font-style: italic; }
+  .lead { font-size: 1.15rem; max-width: 54ch; color: var(--cream); opacity: 0.9; }
+
+  /* Tier grid */
+  .tiers-section { padding-top: 2rem; }
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--gap);
+    align-items: start;
+  }
+
+  .tier-card {
+    position: relative;
+    background: var(--espresso-2);
+    border: 1px solid var(--walnut);
+    border-radius: var(--card);
+    padding: 2rem 1.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .tier-featured {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold-deep);
+  }
+
+  .tier-founder {
+    border-color: #8a7040;
+    box-shadow: 0 0 0 1px #5a4a28;
+  }
+
+  .tier-badge {
+    position: absolute;
+    top: -1px; left: 50%; transform: translateX(-50%);
+    background: #8a7040;
+    color: var(--espresso);
+    font-family: var(--font-body);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.3em 0.9em;
+    border-radius: 0 0 var(--card) var(--card);
+    white-space: nowrap;
+  }
+  .tier-badge-featured {
+    background: var(--gold);
+  }
+
+  .tier-head { padding-top: 0.6rem; }
+  .tier-name {
+    font-family: var(--font-blade);
+    font-size: 2rem;
+    font-weight: 400;
+    color: var(--cream);
+    letter-spacing: 0.03em;
+    margin-bottom: 0.4rem;
+  }
+  .tier-price { display: flex; align-items: baseline; gap: 0.2rem; margin-bottom: 0.5rem; }
+  .tier-amount { font-family: var(--font-display); font-size: 2.4rem; font-weight: 500; color: var(--gold); }
+  .tier-period { font-size: 0.9rem; color: var(--cream-dim); }
+  .tier-tagline { font-size: 0.85rem; color: var(--cream-dim); font-style: italic; }
+
+  /* Perk list */
+  .perk-list { list-style: none; border-top: 1px solid var(--walnut); padding-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .perk-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; gap: 0.5rem; }
+  .perk-label { color: var(--cream-dim); }
+  .perk-val { font-weight: 600; color: var(--cream); min-width: 2.5rem; text-align: right; }
+  .perk-check { color: var(--gold); }
+
+  /* Description */
+  .tier-desc { font-size: 0.82rem; line-height: 1.65; color: var(--cream-dim); border-top: 1px solid var(--walnut); padding-top: 1rem; }
+
+  /* Notes */
+  .notes-section { background: var(--espresso-2); border-block: 1px solid var(--walnut); }
+  .notes-section h2 { margin: 0.5rem 0 2rem; }
+  .notes-list { list-style: none; display: flex; flex-direction: column; gap: 0.9rem; max-width: 72ch; }
+  .note-item {
+    padding-left: 1.4rem;
+    position: relative;
+    font-size: 0.95rem;
+    color: var(--cream-dim);
+  }
+  .note-item::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0.6em;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  /* Apply */
+  .band { background: linear-gradient(120deg, #0f1216, #16202b); border-block: 1px solid var(--walnut); }
+  .apply-card { max-width: 680px; text-align: center; margin-inline: auto; }
+  .apply-card h2 { margin: 0.4rem 0 1rem; }
+  .apply-sub { max-width: 52ch; margin: 0 auto 2rem; }
+  .apply-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.4rem; }
+  .apply-email { font-size: 0.85rem; color: var(--cream-dim); }
+  .email-link { color: var(--gold); border-bottom: 1px solid var(--gold-deep); }
+  .email-link:hover { border-color: var(--gold); }
+
+  @media (max-width: 1100px) {
+    .tier-grid { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .tier-grid { grid-template-columns: 1fr; }
+    .apply-actions { flex-direction: column; align-items: center; }
+  }
+</style>
