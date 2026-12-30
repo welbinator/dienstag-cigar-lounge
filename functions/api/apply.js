@@ -53,9 +53,19 @@ export async function onRequestPost(context) {
       );
     }
 
-    return Response.json({ ok: true });
+    // Look up the Toast subscription plan URL for this tier
+    const TOAST_URLS = {
+      founders:    env.TOAST_PLAN_URL_FOUNDER,
+      founder:     env.TOAST_PLAN_URL_FOUNDER,
+      kaiser:      env.TOAST_PLAN_URL_KAISER,
+      chancellor:  env.TOAST_PLAN_URL_CHANCELLOR,
+      officer:     env.TOAST_PLAN_URL_OFFICER,
+    };
+    const tierKey = (tier || "").toLowerCase().replace(/\s+/g, "");
+    const toast_url = TOAST_URLS[tierKey] || null;
+
+    return Response.json({ ok: true, toast_url });
   } catch (e) {
-    console.error("apply error:", e);
     return Response.json(
       { ok: false, error: "Something went wrong. Please try again." },
       { status: 500 }

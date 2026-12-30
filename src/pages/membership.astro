@@ -134,6 +134,10 @@ const notes = [
               ))}
             </ul>
             <p class="tier-desc">{tier.description}</p>
+            <a
+              class={`btn tier-cta ${tier.featured ? "btn-solid" : "btn-outline"}`}
+              href={`${base}/apply?tier=${tier.id}`}
+            >Subscribe</a>
           </article>
         ))}
       </div>
@@ -154,11 +158,11 @@ const notes = [
 
   <section class="apply-section band">
     <div class="wrap apply-card rise">
-      <p class="eyebrow">Reserve your place</p>
-      <h2>Apply for membership.</h2>
-      <p class="apply-sub">The application is non-binding and reserves your place in line. No payment is due. Lockers are limited and given on a first-come, first-served basis.</p>
+      <p class="eyebrow">Ready to join?</p>
+      <h2>Choose your tier and subscribe.</h2>
+      <p class="apply-sub">Select a tier above and subscribe through Toast's secure checkout. Membership is billed monthly with three months due up front.</p>
       <div class="apply-actions">
-        <a class="btn btn-solid" href={`${base}/apply`}>Apply now</a>
+        <a class="btn btn-solid" href={`${base}/membership#tiers`}>View tiers</a>
       </div>
       <p class="apply-email">Questions? Email <a class="email-link" href="mailto:membership@dienstagcigars.com">membership@dienstagcigars.com</a></p>
     </div>
@@ -243,6 +247,14 @@ const notes = [
 
   /* Description */
   .tier-desc { font-size: 0.82rem; line-height: 1.65; color: var(--cream-dim); border-top: 1px solid var(--walnut); padding-top: 1rem; }
+
+  .tier-cta {
+    display: block;
+    text-align: center;
+    margin-top: auto;
+    font-size: 0.85rem;
+    padding: 0.65em 1.4em;
+  }
 
   /* Notes */
   .notes-section { background: var(--espresso-2); border-block: 1px solid var(--walnut); }

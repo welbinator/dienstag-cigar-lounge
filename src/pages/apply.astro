@@ -6,7 +6,7 @@ const tiers = [
   { id: "founders",    label: "Founders",   price: "$100", locker: "Yes" },
   { id: "kaiser",      label: "Kaiser",     price: "$100", locker: "Yes" },
   { id: "chancellor",  label: "Chancellor", price: "$60",  locker: "No"  },
-  { id: "officer",     label: "Officer",    price: "$30",  locker: "No"  },
+  { id: "officer",     label: "Officer",    price: "$50",  locker: "No"  },
 ];
 
 const terms = [
@@ -42,7 +42,7 @@ const rules = [
     <div class="wrap">
       <p class="eyebrow rise">Apply</p>
       <h1 class="rise">Membership<br /><em>application.</em></h1>
-      <p class="lead rise">This is a nonbinding request to reserve a spot, subject to availability. No payment is due. We will announce payment details later. You will receive a separate agreement to review before we accept payment.</p>
+      <p class="lead rise">Fill in your details below, agree to the house rules, and we'll send you to Toast's secure checkout to complete your subscription. Three months of dues are due at signup.</p>
     </div>
   </section>
 
@@ -114,18 +114,7 @@ const rules = [
         </fieldset>
 
         <!-- Preferred term -->
-        <fieldset class="fieldset rise">
-          <legend class="fieldset-legend">Preferred term <span class="opt">(optional)</span></legend>
-          <div class="term-row">
-            {terms.map((t) => (
-              <label class="term-option">
-                <input type="radio" name="preferred_term" value={t.note ? `${t.label} (${t.note})` : t.label} />
-                <span>{t.label}</span>
-                {t.note && <span class="term-note">{t.note}</span>}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <!-- Removed: Toast handles billing frequency at checkout -->
 
         <!-- House rules -->
         <fieldset class="fieldset rise">
@@ -150,16 +139,23 @@ const rules = [
         <div id="form-error" class="form-error" hidden></div>
 
         <div class="submit-row rise">
-          <button class="btn btn-solid" type="submit" id="submit-btn">Submit application</button>
-          <p class="submit-note muted">No payment is due. This reserves your place in line.</p>
+          <button class="btn btn-solid" type="submit" id="submit-btn">Continue to payment</button>
+          <p class="submit-note muted">You'll complete payment on Toast's secure checkout.</p>
         </div>
       </form>
 
       <!-- Success state -->
       <div id="form-success" class="success-card" hidden>
+        <p class="eyebrow">Almost there</p>
+        <h2>Redirecting to checkout.</h2>
+        <p>If you aren't redirected automatically, email <a href="mailto:membership@dienstagcigars.com" class="email-link">membership@dienstagcigars.com</a> and we'll get you sorted.</p>
+      </div>
+
+      <!-- Pending state (Toast URLs not configured yet) -->
+      <div id="form-pending" class="success-card" hidden>
         <p class="eyebrow">Application received</p>
-        <h2>You're in line.</h2>
-        <p>Your email client should have opened with the application pre-filled. Just hit send. If it didn't open automatically, email <a href="mailto:membership@dienstagcigars.com" class="email-link">membership@dienstagcigars.com</a> directly and we'll get you sorted.</p>
+        <h2>We'll be in touch.</h2>
+        <p>Your application has been received. We'll follow up at the email you provided with payment details to complete your membership.</p>
       </div>
 
     </div>
@@ -317,12 +313,24 @@ const rules = [
 </style>
 
 <script>
-  const form = document.getElementById("apply-form");
+  const form = document.getElementById("apply-form") as HTMLFormElement;
   const successCard = document.getElementById("form-success");
+  const pendingCard = document.getElementById("form-pending");
   const errorBox = document.getElementById("form-error");
-  const submitBtn = document.getElementById("submit-btn");
+  const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement;
 
-  form?.addEventListener("submit", (e) => {
+  // Pre-select tier from ?tier= URL param
+  const params = new URLSearchParams(window.location.search);
+  const tierParam = params.get("tier");
+  if (tierParam) {
+    const row = document.querySelector(`tr[data-tier="${tierParam}"]`);
+    if (row) {
+      const radio = row.querySelector('input[type="radio"]') as HTMLInputElement;
+      if (radio) radio.checked = true;
+    }
+  }
+
+  form?.addEventListener("submit", async (e) => {
     e.preventDefault();
     errorBox.hidden = true;
 
@@ -341,37 +349,43 @@ const rules = [
       return;
     }
 
-    const body = [
-      "DIENSTAG CIGAR LOUNGE — MEMBERSHIP APPLICATION",
-      "",
-      "Full name:       " + (data.full_name?.trim() || ""),
-      "Preferred name:  " + (data.preferred_name?.trim() || "—"),
-      "Email:           " + (data.email?.trim() || ""),
-      "Mobile:          " + (data.mobile?.trim() || ""),
-      "",
-      "Membership tier: " + data.tier,
-      "Preferred term:  " + (data.preferred_term || "Not specified"),
-      "",
-      "Age confirmed (21+): Yes",
-      "House rules agreed:  Yes",
-      "",
-      "---",
-      "This is a nonbinding reservation. No payment has been collected.",
-    ].join("\n");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Processing...";
 
-    const subject = encodeURIComponent("Membership Application — " + (data.full_name?.trim() || "") + " (" + data.tier + ")");
-    const bodyEncoded = encodeURIComponent(body);
-    window.location.href = "mailto:membership@dienstagcigars.com?subject=" + subject + "&body=" + bodyEncoded;
+    try {
+      const res = await fetch("/api/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
 
-    // Show success note after a brief delay (mailto window opens separately)
-    setTimeout(() => {
+      if (!json.ok) {
+        showError(json.error || "Something went wrong. Please try again.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Continue to payment";
+        return;
+      }
+
       form.hidden = true;
-      successCard.hidden = false;
-      successCard.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 800);
+
+      if (json.toast_url) {
+        successCard.hidden = false;
+        successCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => { window.location.href = json.toast_url; }, 1200);
+      } else {
+        // Toast URLs not yet configured — show pending state
+        pendingCard.hidden = false;
+        pendingCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (_err) {
+      showError("Something went wrong. Please try again.");
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Continue to payment";
+    }
   });
 
-  function showError(msg) {
+  function showError(msg: string) {
     errorBox.textContent = msg;
     errorBox.hidden = false;
     errorBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
