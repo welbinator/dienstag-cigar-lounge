@@ -1,0 +1,61 @@
+---
+import Layout from "../../layouts/Layout.astro";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<Layout title="Welcome to Dienstag — Membership Confirmed" description="Your Dienstag Cigar Lounge membership is confirmed.">
+  <section class="hero band">
+    <div class="wrap hero-inner">
+      <p class="eyebrow rise">Membership confirmed</p>
+      <h1 class="rise">Welcome to<br /><em>Dienstag.</em></h1>
+      <p class="lead rise">
+        Your subscription is active. You'll receive a confirmation email from Stripe
+        shortly. We'll be in touch with everything you need to know before your first visit.
+      </p>
+      <div class="cta-row rise">
+        <a class="btn btn-solid" href={`${base}/`}>Back to home</a>
+        <a class="btn btn-outline" href={`${base}/membership`}>View membership details</a>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    min-height: 70vh;
+    display: flex;
+    align-items: center;
+    padding: 6rem 0;
+    background: var(--espresso);
+  }
+
+  .hero-inner {
+    max-width: 640px;
+  }
+
+  h1 {
+    font-size: clamp(2.8rem, 7vw, 5rem);
+    line-height: 1.05;
+    margin: 0.5rem 0 1.5rem;
+    color: var(--cream);
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .lead {
+    font-size: 1.1rem;
+    line-height: 1.65;
+    color: var(--cream-dim);
+    margin-bottom: 2.5rem;
+    max-width: 520px;
+  }
+
+  .cta-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+</style>
