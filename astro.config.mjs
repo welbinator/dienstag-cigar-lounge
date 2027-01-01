@@ -6,7 +6,7 @@ import { defineConfig } from 'astro/config';
 const base = process.env.PAGES_BASE || '/';
 
 export default defineConfig({
-  site: process.env.SITE_URL || 'https://dienstagcigar.com',
+  site: process.env.SITE_URL || 'https://dienstagcigars.com',
   base,
   trailingSlash: 'ignore',
 });
