@@ -343,7 +343,7 @@ const rules = [
 
   function updateLockerVisibility() {
     const checked = document.querySelector('input[name="tier"]:checked') as HTMLInputElement;
-    const needsLocker = checked && LOCKER_TIERS.includes(checked.value);
+    const needsLocker = checked && LOCKER_TIERS.includes(checked.value.toLowerCase());
     if (lockerSection) lockerSection.hidden = !needsLocker;
     if (!needsLocker) {
       const inp = document.getElementById("locker_id") as HTMLInputElement;
