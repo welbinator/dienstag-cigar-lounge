@@ -207,6 +207,7 @@ const nav = [
       if (localStorage.getItem('dienstag_token')) {
         document.querySelectorAll('.nav-member-only').forEach(el => (el as HTMLElement).style.display = '');
       }
+      const toggle = document.querySelector(".nav-toggle");
       const menu = document.querySelector(".mobile-menu");
       toggle?.addEventListener("click", () => {
         const open = menu.hasAttribute("hidden");
