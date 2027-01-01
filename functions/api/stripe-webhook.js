@@ -76,6 +76,10 @@ export async function onRequestPost(context) {
     case "customer.subscription.deleted": {
       const customerId = object.customer || "";
       const meta       = object.metadata || {};
+      // Release the locker back to available
+      if (meta.locker_id && env.CF_ACCOUNT_ID && env.CF_D1_LOCKERS_DB_ID) {
+        await d1Release(env, meta.locker_id);
+      }
       await notify(env, {
         subject: `Membership cancelled: ${meta.full_name || customerId} (${meta.tier || ""})`,
         body: `
@@ -83,6 +87,7 @@ export async function onRequestPost(context) {
           <table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px;">
             ${row("Name",           meta.full_name)}
             ${row("Tier",           meta.tier)}
+            ${row("Locker",         meta.locker_id ? `#${meta.locker_id}` : "None")}
             ${row("Subscription ID",object.id)}
             ${row("Status",         object.status)}
           </table>
@@ -142,6 +147,24 @@ export async function onRequestPost(context) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
+
+async function d1Release(env, lockerId) {
+  try {
+    await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/d1/database/${env.CF_D1_LOCKERS_DB_ID}/query`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sql: "UPDATE lockers SET status='available', member_name=NULL, member_email=NULL, stripe_subscription_id=NULL, reserved_at=NULL WHERE id=?",
+          params: [lockerId],
+        }),
+      }
+    );
+  } catch (e) {
+    console.error("d1Release error:", e);
+  }
+}
 
 async function verifyStripeSignature(header, payload, secret) {
   // header format: "t=1234,v1=abc123,v0=def456"

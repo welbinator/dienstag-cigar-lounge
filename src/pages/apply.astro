@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import LockerPicker from "../components/LockerPicker.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const tiers = [
@@ -115,6 +116,12 @@ const rules = [
 
         <!-- Preferred term -->
         <!-- Removed: Toast handles billing frequency at checkout -->
+
+        <!-- Locker picker (Kaiser and Founder tiers only) -->
+        <div id="locker-section" class="locker-section rise" hidden>
+          <LockerPicker />
+          <input type="hidden" name="locker_id" id="locker_id" value="" />
+        </div>
 
         <!-- House rules -->
         <fieldset class="fieldset rise">
@@ -330,6 +337,24 @@ const rules = [
     }
   }
 
+  // Show/hide locker picker based on selected tier
+  const LOCKER_TIERS = ["founders", "kaiser"];
+  const lockerSection = document.getElementById("locker-section");
+
+  function updateLockerVisibility() {
+    const checked = document.querySelector('input[name="tier"]:checked') as HTMLInputElement;
+    const needsLocker = checked && LOCKER_TIERS.includes(checked.value);
+    if (lockerSection) lockerSection.hidden = !needsLocker;
+    if (!needsLocker) {
+      const inp = document.getElementById("locker_id") as HTMLInputElement;
+      if (inp) inp.value = "";
+    }
+  }
+
+  document.querySelectorAll('input[name="tier"]').forEach(r => r.addEventListener("change", updateLockerVisibility));
+  // Run on load in case tier param pre-selected
+  updateLockerVisibility();
+
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
     errorBox.hidden = true;
@@ -361,7 +386,13 @@ const rules = [
       const json = await res.json();
 
       if (!json.ok) {
-        showError(json.error || "Something went wrong. Please try again.");
+        if (json.code === "locker_taken") {
+          showError(json.error || "That locker was just reserved. Please choose another.");
+          // Reload locker state so the newly-reserved one shows as taken
+          if (typeof window._reloadLockers === "function") window._reloadLockers();
+        } else {
+          showError(json.error || "Something went wrong. Please try again.");
+        }
         submitBtn.disabled = false;
         submitBtn.textContent = "Continue to payment";
         return;
@@ -369,12 +400,10 @@ const rules = [
 
       form.hidden = true;
 
-      if (json.toast_url) {
-        successCard.hidden = false;
-        successCard.scrollIntoView({ behavior: "smooth", block: "start" });
-        setTimeout(() => { window.location.href = json.toast_url; }, 1200);
+      if (json.checkout_url) {
+        window.location.href = json.checkout_url;
       } else {
-        // Toast URLs not yet configured — show pending state
+        // Stripe not yet configured — show pending state
         pendingCard.hidden = false;
         pendingCard.scrollIntoView({ behavior: "smooth", block: "start" });
       }

@@ -26,12 +26,45 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true }); // silently swallow spam
     }
 
-    const { full_name, preferred_name, email, mobile, age_confirmed, tier } = body;
+    const { full_name, preferred_name, email, mobile, age_confirmed, tier, locker_id } = body;
     if (!full_name || !email || !mobile || !age_confirmed || !tier) {
       return Response.json(
         { ok: false, error: "Please fill in all required fields." },
         { status: 400 }
       );
+    }
+
+    // Locker tiers require a locker selection
+    const LOCKER_TIERS = ["founder", "founders", "kaiser"];
+    const lockerTierKey = (tier || "").toLowerCase().replace(/\s+/g, "");
+    if (LOCKER_TIERS.includes(lockerTierKey) && !locker_id) {
+      return Response.json(
+        { ok: false, error: "Please select a locker before continuing." },
+        { status: 400 }
+      );
+    }
+
+    // Atomically claim the locker before charging (prevents double-booking)
+    if (locker_id && env.CF_ACCOUNT_ID && env.CF_D1_LOCKERS_DB_ID) {
+      const lockRes = await fetch(
+        `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/d1/database/${env.CF_D1_LOCKERS_DB_ID}/query`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sql: "UPDATE lockers SET status='reserved', member_name=?, member_email=?, reserved_at=? WHERE id=? AND status='available'",
+            params: [full_name, email, new Date().toISOString(), locker_id],
+          }),
+        }
+      );
+      const lockData = await lockRes.json();
+      const changed = lockData?.result?.[0]?.meta?.changes ?? 0;
+      if (changed === 0) {
+        return Response.json(
+          { ok: false, error: "That locker was just reserved. Please go back and choose another.", code: "locker_taken" },
+          { status: 409 }
+        );
+      }
     }
 
     // ── Brevo notification ──────────────────────────────────────────────────
@@ -81,6 +114,7 @@ export async function onRequestPost(context) {
         "subscription_data[metadata][preferred_name]": preferred_name || "",
         "subscription_data[metadata][mobile]":         mobile,
         "subscription_data[metadata][tier]":           tier,
+        "subscription_data[metadata][locker_id]":      locker_id || "",
       });
 
       const stripeRes = await fetch("https://api.stripe.com/v1/checkout/sessions", {
