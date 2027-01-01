@@ -1,0 +1,260 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { events, getEvent } from "../../data/events.js";
+
+export function getStaticPaths() {
+  return events.map((e) => ({ params: { slug: e.id } }));
+}
+
+const { slug } = Astro.params;
+const ev = getEvent(slug);
+if (!ev) return Astro.redirect("/events");
+
+function fmtDate(d) {
+  return new Date(d + "T12:00:00").toLocaleDateString("en-US", {
+    weekday: "long", month: "long", day: "numeric", year: "numeric",
+  });
+}
+function fmtDeadline(d) {
+  return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+---
+<Layout title={`${ev.title} — Dienstag Cigar Lounge`} active="events" description={ev.tagline}>
+
+  <!-- Hero -->
+  <section class="ev-hero">
+    <div class="wrap ev-hero-inner">
+      <div class="ev-meta-top rise">
+        <a href="/events" class="back-link">← All events</a>
+        <span class="ev-type-badge">{ev.type === "rsvp" ? "RSVP" : ev.type === "tickets" ? "Tickets" : ev.type === "members_only" ? "Members Only" : "Free"}</span>
+      </div>
+      <h1 class="rise">{ev.title}</h1>
+      <p class="ev-tagline rise">{ev.tagline}</p>
+
+      <div class="ev-details rise">
+        <div class="ev-detail">
+          <span class="detail-label">Date</span>
+          <span class="detail-val">{fmtDate(ev.date)}</span>
+        </div>
+        <div class="ev-detail">
+          <span class="detail-label">Time</span>
+          <span class="detail-val">{ev.time_start} – {ev.time_end}</span>
+        </div>
+        {ev.doors && (
+          <div class="ev-detail">
+            <span class="detail-label">Doors</span>
+            <span class="detail-val">{ev.doors}</span>
+          </div>
+        )}
+        <div class="ev-detail">
+          <span class="detail-label">Location</span>
+          <span class="detail-val">{ev.location}</span>
+        </div>
+        {ev.location_note && (
+          <div class="ev-detail">
+            <span class="detail-label"></span>
+            <span class="detail-val detail-note">{ev.location_note}</span>
+          </div>
+        )}
+        {ev.dress_code && (
+          <div class="ev-detail">
+            <span class="detail-label">Dress</span>
+            <span class="detail-val">{ev.dress_code}</span>
+          </div>
+        )}
+        {ev.age_restriction && (
+          <div class="ev-detail">
+            <span class="detail-label">Age</span>
+            <span class="detail-val">{ev.age_restriction}</span>
+          </div>
+        )}
+        {ev.rsvp_deadline && (
+          <div class="ev-detail">
+            <span class="detail-label">RSVP by</span>
+            <span class="detail-val">{fmtDeadline(ev.rsvp_deadline)}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- Body -->
+  <section class="ev-body">
+    <div class="wrap ev-body-grid">
+
+      <!-- Left: description + highlights -->
+      <div class="ev-left">
+        <div class="ev-description rise">
+          {ev.description.split("\n\n").map((p) => <p>{p}</p>)}
+        </div>
+
+        {ev.highlights && ev.highlights.length > 0 && (
+          <div class="ev-highlights rise">
+            <h3>What to expect</h3>
+            <ul class="highlight-list">
+              {ev.highlights.map((h) => <li>{h}</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <!-- Right: RSVP form -->
+      <div class="ev-right">
+        <div class="rsvp-card rise" id="rsvp-card">
+          <h2 class="rsvp-title">Reserve your spot</h2>
+          {ev.capacity && <p class="rsvp-cap">Limited to {ev.capacity} guests</p>}
+
+          <form id="rsvp-form" novalidate>
+            <input type="hidden" name="event_id" value={ev.id} />
+
+            <div class="rsvp-field">
+              <label for="rsvp-name">Full name <span class="req">*</span></label>
+              <input id="rsvp-name" name="name" type="text" autocomplete="name" required />
+            </div>
+
+            <div class="rsvp-field">
+              <label for="rsvp-email">Email <span class="req">*</span></label>
+              <input id="rsvp-email" name="email" type="email" autocomplete="email" required />
+            </div>
+
+            <div class="rsvp-field">
+              <label for="rsvp-guests">Additional guests</label>
+              <select id="rsvp-guests" name="guest_count">
+                <option value="0">Just me</option>
+                <option value="1">+1 guest</option>
+                <option value="2">+2 guests</option>
+                <option value="3">+3 guests</option>
+              </select>
+            </div>
+
+            <div class="rsvp-field">
+              <label for="rsvp-note">Note <span class="field-opt">(optional)</span></label>
+              <textarea id="rsvp-note" name="note" rows="2" placeholder="Dietary needs, questions, etc."></textarea>
+            </div>
+
+            <p class="rsvp-error" id="rsvp-error" hidden></p>
+            <button class="btn btn-solid rsvp-btn" type="submit" id="rsvp-btn">Reserve my spot</button>
+          </form>
+        </div>
+
+        <div class="rsvp-success" id="rsvp-success" hidden>
+          <div class="success-icon">✓</div>
+          <h3>You're on the list.</h3>
+          <p>We'll send a confirmation to your email. See you on <strong>{fmtDate(ev.date)}</strong>.</p>
+          <p class="success-note">Questions? Email <a href={`mailto:${ev.contact}`}>{ev.contact}</a></p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</Layout>
+
+<style>
+  /* Hero */
+  .ev-hero { padding: 80px 0 60px; border-bottom: 1px solid var(--walnut); }
+  .ev-meta-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+  .back-link { font-size: .85rem; color: var(--cream-dim); text-decoration: none; }
+  .back-link:hover { color: var(--cream); }
+  .ev-type-badge { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); border: 1px solid var(--gold-deep); border-radius: 99px; padding: .15rem .7rem; }
+  .ev-hero h1 { font-size: clamp(2.4rem, 6vw, 4rem); margin: 0 0 .4rem; }
+  .ev-tagline { font-style: italic; color: var(--cream-dim); font-size: 1.1rem; margin: 0 0 2rem; }
+
+  .ev-details { display: flex; flex-direction: column; gap: .7rem; max-width: 560px; }
+  .ev-detail { display: grid; grid-template-columns: 90px 1fr; gap: .5rem; font-size: .9rem; }
+  .detail-label { color: var(--cream-dim); text-transform: uppercase; font-size: .75rem; letter-spacing: .06em; padding-top: .1rem; }
+  .detail-val { color: var(--cream); }
+  .detail-note { color: var(--cream-dim); font-size: .85rem; }
+
+  /* Body */
+  .ev-body { padding: 60px 0 120px; }
+  .ev-body-grid { display: grid; grid-template-columns: 1fr 380px; gap: 4rem; align-items: start; }
+  @media (max-width: 860px) { .ev-body-grid { grid-template-columns: 1fr; } }
+
+  .ev-description p { color: var(--cream-dim); line-height: 1.75; margin: 0 0 1.2rem; }
+  .ev-description p:last-child { margin-bottom: 0; }
+
+  .ev-highlights { margin-top: 2rem; }
+  .ev-highlights h3 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 500; color: var(--cream); margin: 0 0 1rem; }
+  .highlight-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .6rem; }
+  .highlight-list li { padding-left: 1.4rem; position: relative; color: var(--cream-dim); font-size: .95rem; }
+  .highlight-list li::before { content: "—"; position: absolute; left: 0; color: var(--gold); }
+
+  /* RSVP card */
+  .rsvp-card { background: var(--espresso-2); border: 1px solid var(--walnut); border-radius: var(--card); padding: 1.8rem; position: sticky; top: 2rem; }
+  .rsvp-title { font-family: var(--font-display); font-size: 1.3rem; font-weight: 500; color: var(--cream); margin: 0 0 .3rem; }
+  .rsvp-cap { font-size: .82rem; color: var(--cream-dim); margin: 0 0 1.4rem; }
+
+  .rsvp-field { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1rem; }
+  .rsvp-field label { font-size: .8rem; color: var(--cream-dim); letter-spacing: .04em; text-transform: uppercase; }
+  .field-opt { text-transform: none; font-style: italic; opacity: .7; }
+  .req { color: var(--gold); }
+  .rsvp-field input, .rsvp-field select, .rsvp-field textarea {
+    background: var(--espresso); border: 1px solid var(--walnut);
+    color: var(--cream); border-radius: var(--card); padding: .65rem .9rem;
+    font-family: var(--font-body); font-size: .95rem; width: 100%;
+  }
+  .rsvp-field input:focus, .rsvp-field select:focus, .rsvp-field textarea:focus { outline: none; border-color: var(--gold); }
+  .rsvp-field textarea { resize: vertical; min-height: 60px; }
+  .rsvp-field select { appearance: none; }
+
+  .rsvp-error { color: #e06060; font-size: .85rem; margin: 0 0 .8rem; }
+  .rsvp-btn { width: 100%; justify-content: center; margin-top: .4rem; }
+
+  /* Success */
+  .rsvp-success { background: var(--espresso-2); border: 1px solid rgba(63,121,168,.4); border-radius: var(--card); padding: 2rem; text-align: center; }
+  .success-icon { font-size: 2.5rem; color: var(--gold); margin-bottom: .8rem; }
+  .rsvp-success h3 { font-family: var(--font-display); font-size: 1.4rem; color: var(--cream); margin: 0 0 .8rem; }
+  .rsvp-success p { color: var(--cream-dim); font-size: .9rem; margin: 0 0 .5rem; }
+  .success-note a { color: var(--gold); }
+</style>
+
+<script>
+  const form    = document.getElementById('rsvp-form') as HTMLFormElement;
+  const errEl   = document.getElementById('rsvp-error');
+  const btn     = document.getElementById('rsvp-btn') as HTMLButtonElement;
+  const card    = document.getElementById('rsvp-card');
+  const success = document.getElementById('rsvp-success');
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+
+    const data = Object.fromEntries(new FormData(form));
+
+    if (!data.name || !data.email) {
+      errEl.textContent = 'Please enter your name and email.';
+      errEl.hidden = false;
+      btn.disabled = false;
+      btn.textContent = 'Reserve my spot';
+      return;
+    }
+
+    try {
+      const res  = await fetch('/api/rsvp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const json = await res.json();
+
+      if (json.ok) {
+        card.hidden = true;
+        success.hidden = false;
+        success.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        errEl.textContent = json.error || 'Something went wrong. Please try again.';
+        errEl.hidden = false;
+        btn.disabled = false;
+        btn.textContent = 'Reserve my spot';
+      }
+    } catch (_) {
+      errEl.textContent = 'Something went wrong. Please try again.';
+      errEl.hidden = false;
+      btn.disabled = false;
+      btn.textContent = 'Reserve my spot';
+    }
+  });
+</script>

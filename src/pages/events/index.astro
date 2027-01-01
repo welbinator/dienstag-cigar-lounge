@@ -1,0 +1,92 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { events } from "../../data/events.js";
+
+function fmtDate(d) {
+  return new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday:"long", month:"long", day:"numeric", year:"numeric" });
+}
+---
+<Layout title="Events — Dienstag Cigar Lounge" active="events" description="Upcoming events at Dienstag Cigar Lounge in North Liberty, Iowa.">
+
+  <section class="events-hero">
+    <div class="wrap">
+      <p class="eyebrow rise">Events</p>
+      <h1 class="rise">Evenings worth remembering.</h1>
+      <p class="lead rise">From grand openings to members-only tastings, Dienstag hosts evenings built around great tobacco and better conversation.</p>
+    </div>
+  </section>
+
+  <section class="events-list">
+    <div class="wrap">
+      {events.length === 0 ? (
+        <p class="no-events">No upcoming events. Check back soon.</p>
+      ) : (
+        <div class="event-grid">
+          {events.map((ev) => (
+            <a href={`/events/${ev.id}`} class="event-card rise">
+              <div class="event-date-badge">
+                <span class="badge-month">{new Date(ev.date + "T12:00:00").toLocaleDateString("en-US",{month:"short"})}</span>
+                <span class="badge-day">{new Date(ev.date + "T12:00:00").getDate()}</span>
+              </div>
+              <div class="event-body">
+                {ev.featured && <span class="event-tag">Featured</span>}
+                <h2 class="event-title">{ev.title}</h2>
+                <p class="event-tagline">{ev.tagline}</p>
+                <div class="event-meta">
+                  <span>{fmtDate(ev.date)}</span>
+                  <span class="meta-sep">·</span>
+                  <span>{ev.time_start}</span>
+                  <span class="meta-sep">·</span>
+                  <span>{ev.type === "rsvp" ? "RSVP" : ev.type === "tickets" ? "Tickets" : ev.type === "members_only" ? "Members only" : "Free"}</span>
+                </div>
+                <span class="event-cta">View details →</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+
+</Layout>
+
+<style>
+  .events-hero { padding: 80px 0 60px; border-bottom: 1px solid var(--walnut); }
+  .events-hero h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); margin: .4rem 0 1rem; }
+  .events-hero .lead { max-width: 52ch; color: var(--cream-dim); margin: 0; }
+
+  .events-list { padding: 60px 0 120px; }
+  .no-events { color: var(--cream-dim); }
+
+  .event-grid { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .event-card {
+    display: flex; gap: 2rem; align-items: flex-start;
+    background: var(--espresso-2); border: 1px solid var(--walnut);
+    border-radius: var(--card); padding: 2rem;
+    text-decoration: none; color: inherit;
+    transition: border-color .2s;
+  }
+  .event-card:hover { border-color: var(--gold); }
+
+  .event-date-badge {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--gold-deep); border-radius: 4px;
+    min-width: 60px; padding: .6rem .4rem;
+    flex-shrink: 0;
+  }
+  .badge-month { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--cream-dim); }
+  .badge-day   { font-family: var(--font-display); font-size: 2rem; color: var(--cream); line-height: 1; }
+
+  .event-body { flex: 1; }
+  .event-tag { display: inline-block; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--gold); border: 1px solid var(--gold-deep); border-radius: 99px; padding: .15rem .6rem; margin-bottom: .6rem; }
+  .event-title { font-family: var(--font-display); font-size: 1.6rem; font-weight: 500; color: var(--cream); margin: 0 0 .3rem; }
+  .event-tagline { color: var(--cream-dim); font-style: italic; margin: 0 0 .8rem; }
+  .event-meta { display: flex; gap: .5rem; flex-wrap: wrap; font-size: .85rem; color: var(--cream-dim); margin-bottom: 1rem; }
+  .meta-sep { opacity: .4; }
+  .event-cta { font-size: .85rem; color: var(--gold); letter-spacing: .03em; }
+
+  @media (max-width: 520px) {
+    .event-card { flex-direction: column; gap: 1rem; }
+  }
+</style>
