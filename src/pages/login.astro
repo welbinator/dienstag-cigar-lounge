@@ -1,0 +1,85 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+<Layout title="Member Login — Dienstag Cigar Lounge" active="" description="Log in to your Dienstag membership account.">
+  <section class="login-section">
+    <div class="wrap login-wrap">
+      <p class="eyebrow rise">Members</p>
+      <h1 class="rise">Member Login</h1>
+
+      <form class="login-form rise" id="login-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="email">Email address</label>
+          <input class="field-input" type="email" id="email" name="email" autocomplete="email" required />
+        </div>
+        <div class="field">
+          <label class="field-label" for="password">Password</label>
+          <input class="field-input" type="password" id="password" name="password" autocomplete="current-password" required />
+        </div>
+        <p class="form-error" id="form-error" hidden></p>
+        <button class="btn btn-solid" type="submit" id="submit-btn">Sign in</button>
+      </form>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .login-section { padding: 80px 0 120px; }
+  .login-wrap { max-width: 420px; }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); margin: .4rem 0 2rem; }
+  .login-form { display: flex; flex-direction: column; gap: 1.2rem; }
+  .field { display: flex; flex-direction: column; gap: .4rem; }
+  .field-label { font-size: .85rem; color: var(--cream-dim); letter-spacing: .04em; text-transform: uppercase; }
+  .field-input {
+    background: var(--espresso-2); border: 1px solid var(--walnut);
+    color: var(--cream); border-radius: var(--card); padding: .7rem 1rem;
+    font-family: var(--font-body); font-size: 1rem; width: 100%;
+  }
+  .field-input:focus { outline: none; border-color: var(--gold); }
+  .form-error { color: #e06060; font-size: .9rem; margin: 0; }
+  .btn { align-self: flex-start; margin-top: .4rem; }
+</style>
+
+<script>
+  const form  = document.getElementById('login-form') as HTMLFormElement;
+  const errEl = document.getElementById('form-error');
+  const btn   = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  // Already logged in?
+  if (localStorage.getItem('dienstag_token')) window.location.href = '/account';
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.textContent = 'Signing in...';
+
+    const email    = (document.getElementById('email') as HTMLInputElement).value;
+    const password = (document.getElementById('password') as HTMLInputElement).value;
+
+    try {
+      const res  = await fetch('/api/member/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+
+      if (data.ok) {
+        localStorage.setItem('dienstag_token', data.token);
+        localStorage.setItem('dienstag_member', JSON.stringify(data.member));
+        window.location.href = '/account';
+      } else {
+        errEl.textContent = data.error || 'Sign in failed.';
+        errEl.hidden = false;
+        btn.disabled = false;
+        btn.textContent = 'Sign in';
+      }
+    } catch (_) {
+      errEl.textContent = 'Something went wrong. Please try again.';
+      errEl.hidden = false;
+      btn.disabled = false;
+      btn.textContent = 'Sign in';
+    }
+  });
+</script>

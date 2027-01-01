@@ -53,8 +53,34 @@ export async function onRequestPost(context) {
     case "checkout.session.completed": {
       // A new member completed the Stripe checkout flow
       const customerEmail = object.customer_email || object.customer_details?.email || "";
+      const customerId    = object.customer || "";
       const meta          = object.metadata || {};
       const sub           = object.subscription || "";
+      const sessionId     = object.id || "";
+
+      // Promote pending_member → full member account in D1
+      if (sessionId && env.CF_ACCOUNT_ID && env.CF_D1_LOCKERS_DB_ID) {
+        try {
+          const pending = await d1fetch(env,
+            "SELECT * FROM pending_members WHERE checkout_session_id = ?", [sessionId]);
+          if (pending[0]) {
+            const pm = pending[0];
+            await d1fetch(env,
+              `INSERT OR REPLACE INTO members
+               (email, password_hash, full_name, preferred_name, tier, locker_id,
+                stripe_customer_id, stripe_subscription_id, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?)`,
+              [pm.email, pm.password_hash, pm.full_name, pm.preferred_name,
+               pm.tier, pm.locker_id, customerId, sub,
+               pm.created_at, new Date().toISOString()]
+            );
+            await d1fetch(env, "DELETE FROM pending_members WHERE checkout_session_id = ?", [sessionId]);
+          }
+        } catch (e) {
+          console.error("member account creation error:", e);
+        }
+      }
+
       await notify(env, {
         subject: `New Dienstag member: ${meta.full_name || customerEmail} (${meta.tier || "unknown tier"})`,
         body: `
@@ -65,6 +91,7 @@ export async function onRequestPost(context) {
             ${row("Email",          customerEmail)}
             ${row("Mobile",         meta.mobile)}
             ${row("Tier",           meta.tier)}
+            ${row("Locker",         meta.locker_id ? `#${meta.locker_id}` : "None")}
             ${row("Subscription ID",sub)}
           </table>
           <p style="color:#888;font-size:12px;margin-top:16px;">View in <a href="https://dashboard.stripe.com/subscriptions/${esc(sub)}">Stripe dashboard</a>.</p>
@@ -147,6 +174,19 @@ export async function onRequestPost(context) {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────
+
+async function d1fetch(env, sql, params = []) {
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/d1/database/${env.CF_D1_LOCKERS_DB_ID}/query`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ sql, params }),
+    }
+  );
+  const d = await res.json();
+  return d.result?.[0]?.results ?? [];
+}
 
 async function d1Release(env, lockerId) {
   try {

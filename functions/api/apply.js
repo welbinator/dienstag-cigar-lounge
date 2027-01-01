@@ -15,6 +15,28 @@
  *   STRIPE_PRICE_ID_OFFICER
  */
 
+async function hashPassword(password) {
+  const salt = crypto.randomUUID().replace(/-/g, "");
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" },
+    key, 256
+  );
+  return `${salt}:${btoa(String.fromCharCode(...new Uint8Array(bits)))}`;
+}
+
+async function d1query(env, sql, params = []) {
+  await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/d1/database/${env.CF_D1_LOCKERS_DB_ID}/query`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.CF_API_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ sql, params }),
+    }
+  );
+}
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
@@ -26,10 +48,16 @@ export async function onRequestPost(context) {
       return Response.json({ ok: true }); // silently swallow spam
     }
 
-    const { full_name, preferred_name, email, mobile, age_confirmed, tier, locker_id } = body;
-    if (!full_name || !email || !mobile || !age_confirmed || !tier) {
+    const { full_name, preferred_name, email, mobile, age_confirmed, tier, locker_id, password } = body;
+    if (!full_name || !email || !mobile || !age_confirmed || !tier || !password) {
       return Response.json(
         { ok: false, error: "Please fill in all required fields." },
+        { status: 400 }
+      );
+    }
+    if (password.length < 8) {
+      return Response.json(
+        { ok: false, error: "Password must be at least 8 characters." },
         { status: 400 }
       );
     }
@@ -128,6 +156,16 @@ export async function onRequestPost(context) {
 
       if (stripeRes.ok) {
         const session = await stripeRes.json();
+
+        // Store pending member — webhook will promote to full account on payment
+        if (env.CF_ACCOUNT_ID && env.CF_D1_LOCKERS_DB_ID) {
+          const pwHash = await hashPassword(password);
+          await d1query(env,
+            "INSERT OR REPLACE INTO pending_members (checkout_session_id, email, full_name, preferred_name, tier, locker_id, password_hash, created_at) VALUES (?,?,?,?,?,?,?,?)",
+            [session.id, email.trim().toLowerCase(), full_name, preferred_name || "", tier, locker_id || null, pwHash, new Date().toISOString()]
+          );
+        }
+
         return Response.json({ ok: true, checkout_url: session.url });
       } else {
         const err = await stripeRes.json();

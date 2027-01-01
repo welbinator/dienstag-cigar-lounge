@@ -1,0 +1,187 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+<Layout title="My Account — Dienstag Cigar Lounge" active="" description="Manage your Dienstag membership.">
+  <section class="account-section">
+    <div class="wrap">
+      <div id="loading-state">
+        <p class="eyebrow">Members</p>
+        <p class="loading-msg">Loading your account...</p>
+      </div>
+
+      <div id="account-content" hidden>
+        <p class="eyebrow">Members</p>
+        <h1 id="greeting"></h1>
+
+        <!-- Subscription card -->
+        <div class="acct-grid">
+          <div class="acct-card" id="sub-card">
+            <h2 class="card-title">Your Membership</h2>
+            <div class="sub-details" id="sub-details"></div>
+          </div>
+
+          <div class="acct-card" id="payment-card">
+            <h2 class="card-title">Payment History</h2>
+            <div id="invoice-list" class="invoice-list"></div>
+          </div>
+        </div>
+
+        <div class="danger-zone" id="danger-zone">
+          <h3>Cancel Membership</h3>
+          <p class="danger-desc">Your access will continue until the end of your current billing period. This cannot be undone.</p>
+          <button class="btn btn-outline btn-danger" id="cancel-btn">Cancel my membership</button>
+          <p class="cancel-msg" id="cancel-msg" hidden></p>
+        </div>
+
+        <button class="btn btn-ghost sign-out-btn" id="sign-out-btn">Sign out</button>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .account-section { padding: 80px 0 120px; }
+  .loading-msg { color: var(--cream-dim); margin-top: 1rem; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin: .4rem 0 2.5rem; }
+
+  .acct-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2.5rem; }
+  @media (max-width: 680px) { .acct-grid { grid-template-columns: 1fr; } }
+
+  .acct-card {
+    background: var(--espresso-2); border: 1px solid var(--walnut);
+    border-radius: var(--card); padding: 1.5rem;
+  }
+  .card-title { font-family: var(--font-display); font-size: 1.1rem; color: var(--cream); margin: 0 0 1.2rem; font-weight: 500; }
+
+  .sub-row { display: flex; justify-content: space-between; align-items: baseline; padding: .5rem 0; border-bottom: 1px solid var(--walnut); font-size: .9rem; }
+  .sub-row:last-child { border-bottom: none; }
+  .sub-label { color: var(--cream-dim); }
+  .sub-val   { color: var(--cream); font-weight: 500; }
+  .badge-active   { color: #5cb85c; }
+  .badge-canceled { color: #e06060; }
+  .badge-trialing { color: #f0ad4e; }
+
+  .invoice-list { display: flex; flex-direction: column; gap: .6rem; }
+  .inv-row { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; padding: .4rem 0; border-bottom: 1px solid var(--walnut); }
+  .inv-row:last-child { border-bottom: none; }
+  .inv-date { color: var(--cream-dim); }
+  .inv-amount { color: var(--cream); font-weight: 500; }
+  .inv-link { color: var(--gold); font-size: .8rem; text-decoration: none; }
+  .inv-link:hover { text-decoration: underline; }
+  .no-invoices { color: var(--cream-dim); font-size: .9rem; }
+
+  .danger-zone { border: 1px solid rgba(180,40,40,.4); border-radius: var(--card); padding: 1.5rem; margin-bottom: 2rem; }
+  .danger-zone h3 { color: var(--cream); margin: 0 0 .5rem; font-family: var(--font-display); font-weight: 500; }
+  .danger-desc { color: var(--cream-dim); font-size: .9rem; margin: 0 0 1rem; }
+  .btn-danger { border-color: rgba(200,60,60,.6); color: rgba(220,80,80,.9); }
+  .btn-danger:hover { background: rgba(180,40,40,.15); }
+  .cancel-msg { margin-top: .8rem; font-size: .9rem; color: var(--cream-dim); }
+
+  .sign-out-btn { opacity: .6; font-size: .85rem; padding: .4rem .8rem; }
+</style>
+
+<script>
+  const token = localStorage.getItem('dienstag_token');
+  if (!token) window.location.href = '/login';
+
+  function fmt(ts: number) {
+    return new Date(ts * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function money(cents: number, currency: string) {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency || 'usd' }).format(cents / 100);
+  }
+
+  async function load() {
+    try {
+      const res  = await fetch('/api/member/account', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+
+      if (!data.ok) { localStorage.removeItem('dienstag_token'); window.location.href = '/login'; return; }
+
+      document.getElementById('loading-state').hidden = true;
+      document.getElementById('account-content').hidden = false;
+
+      const { member, subscription, invoices } = data;
+      const name = member.preferred_name || member.full_name.split(' ')[0];
+      document.getElementById('greeting').textContent = `Welcome back, ${name}.`;
+
+      // Subscription details
+      const subEl = document.getElementById('sub-details');
+      if (subscription) {
+        const statusLabel = subscription.cancel_at_period_end ? 'Cancels at period end' : subscription.status;
+        const statusClass = subscription.cancel_at_period_end ? 'badge-canceled'
+          : subscription.status === 'active' ? 'badge-active' : 'badge-trialing';
+        subEl.innerHTML = `
+          <div class="sub-row"><span class="sub-label">Tier</span><span class="sub-val">${member.tier || '—'}</span></div>
+          ${member.locker_id ? `<div class="sub-row"><span class="sub-label">Locker</span><span class="sub-val">#${member.locker_id}</span></div>` : ''}
+          <div class="sub-row"><span class="sub-label">Status</span><span class="sub-val ${statusClass}">${statusLabel}</span></div>
+          <div class="sub-row"><span class="sub-label">Amount</span><span class="sub-val">${money(subscription.amount, subscription.currency)}/mo</span></div>
+          <div class="sub-row"><span class="sub-label">Next payment</span><span class="sub-val">${subscription.cancel_at_period_end ? 'None' : fmt(subscription.current_period_end)}</span></div>
+          <div class="sub-row"><span class="sub-label">Member since</span><span class="sub-val">${new Date(member.created_at).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' })}</span></div>
+        `;
+        // Hide cancel if already canceling
+        if (subscription.cancel_at_period_end || subscription.status === 'canceled') {
+          document.getElementById('danger-zone').hidden = true;
+        }
+      } else {
+        subEl.innerHTML = `<p class="no-invoices">No active subscription found.</p>`;
+        document.getElementById('danger-zone').hidden = true;
+      }
+
+      // Invoice list
+      const invEl = document.getElementById('invoice-list');
+      if (invoices?.length) {
+        invEl.innerHTML = invoices.map((inv: any) => `
+          <div class="inv-row">
+            <span class="inv-date">${fmt(inv.created)}</span>
+            <span class="inv-amount">${money(inv.amount_paid, inv.currency)}</span>
+            ${inv.hosted_invoice_url ? `<a class="inv-link" href="${inv.hosted_invoice_url}" target="_blank">View</a>` : ''}
+          </div>
+        `).join('');
+      } else {
+        invEl.innerHTML = `<p class="no-invoices">No payments yet.</p>`;
+      }
+
+    } catch (_) {
+      document.getElementById('loading-state').querySelector('.loading-msg').textContent = 'Failed to load account. Please refresh.';
+    }
+  }
+
+  // Cancel subscription
+  document.getElementById('cancel-btn')?.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to cancel your membership? Your access continues until the end of the billing period.')) return;
+    const btn = document.getElementById('cancel-btn') as HTMLButtonElement;
+    btn.disabled = true;
+    btn.textContent = 'Cancelling...';
+    try {
+      const res  = await fetch('/api/member/cancel', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+      const msg  = document.getElementById('cancel-msg');
+      if (data.ok) {
+        msg.textContent = data.message;
+        msg.hidden = false;
+        msg.style.color = '#5cb85c';
+        btn.textContent = 'Membership cancelled';
+        document.getElementById('danger-zone').hidden = true;
+        load(); // refresh details
+      } else {
+        msg.textContent = data.error || 'Could not cancel. Please contact support.';
+        msg.hidden = false;
+        btn.disabled = false;
+        btn.textContent = 'Cancel my membership';
+      }
+    } catch (_) {
+      btn.disabled = false;
+      btn.textContent = 'Cancel my membership';
+    }
+  });
+
+  // Sign out
+  document.getElementById('sign-out-btn')?.addEventListener('click', () => {
+    localStorage.removeItem('dienstag_token');
+    localStorage.removeItem('dienstag_member');
+    window.location.href = '/login';
+  });
+
+  load();
+</script>

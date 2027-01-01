@@ -12,7 +12,8 @@ const nav = [
   { href: `${base}/about`, label: "About", key: "about" },
   { href: `${base}/selection`, label: "Selection", key: "selection" },
   { href: `${base}/membership`, label: "Membership", key: "membership" },
-  { href: `${base}/contact`, label: "Contact", key: "contact" },
+  { href: `${base}/contact`,    label: "Contact",    key: "contact" },
+  { href: `${base}/account`,    label: "My Account", key: "account", memberOnly: true },
 ];
 ---
 <!doctype html>
@@ -35,7 +36,8 @@ const nav = [
       </a>
       <nav class="nav" aria-label="Primary">
         {nav.map((n) => (
-          <a href={n.href} class={`nav-link ${active === n.key ? "is-active" : ""}`}>{n.label}</a>
+          <a href={n.href} class={`nav-link ${active === n.key ? "is-active" : ""} ${n.memberOnly ? "nav-member-only" : ""}`}
+            style={n.memberOnly ? "display:none" : ""}>{n.label}</a>
         ))}
       </nav>
       <a class="btn btn-ghost nav-cta" href={`${base}/membership`}>Become a Member</a>
@@ -200,7 +202,10 @@ const nav = [
       risers.forEach((el) => io.observe(el));
       setTimeout(() => risers.forEach((el) => el.classList.add("in")), 2500);
 
-      const toggle = document.querySelector(".nav-toggle");
+      // Show "My Account" nav link when member is logged in
+      if (localStorage.getItem('dienstag_token')) {
+        document.querySelectorAll('.nav-member-only').forEach(el => (el as HTMLElement).style.display = '');
+      }
       const menu = document.querySelector(".mobile-menu");
       toggle?.addEventListener("click", () => {
         const open = menu.hasAttribute("hidden");
