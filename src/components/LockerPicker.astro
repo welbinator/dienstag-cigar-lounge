@@ -1,183 +1,132 @@
 ---
 // LockerPicker.astro — interactive locker selection overlay
-// Props: selectedTier (string), onSelect handled by inline script
+// Clean photo. Available = transparent hit area. Reserved = red X. Selected = gold outline.
 ---
-<div class="locker-picker" id="locker-picker" aria-label="Select your locker">
+<div class="locker-picker" id="locker-picker">
   <p class="locker-heading">Choose your locker</p>
-  <p class="locker-sub">Available lockers are highlighted. Click one to select it.</p>
+  <p class="locker-sub">Click an available locker to select it. Lockers marked <strong>✕</strong> are already reserved.</p>
 
   <div class="locker-map-wrap">
-    <img src="/images/lockers.jpg" alt="Dienstag cigar lockers" class="locker-photo" id="locker-photo" />
-    <svg class="locker-svg" id="locker-svg" viewBox="0 0 100 126" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Regular grid: 5 cols × 5 rows, lockers 1–25 -->
-      <!-- Col x-starts:   3.8  22.2  40.6  59.0  77.4   width 17.6 each -->
-      <!-- Row y-starts:   4.5  21.5  38.5  55.5  72.5   height 16 each  -->
-      <!-- Bottom row:     89.5 top,  height 8                             -->
-    </svg>
+    <img src="/images/lockers.jpg" alt="Dienstag cigar lockers" class="locker-photo" />
+    <svg id="locker-svg" class="locker-svg" viewBox="0 0 100 126" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
 
   <p class="locker-legend">
-    <span class="leg leg-avail"></span> Available
-    <span class="leg leg-reserved"></span> Reserved
-    <span class="leg leg-selected"></span> Your selection
+    <span class="leg-avail"></span> Available &nbsp;
+    <span class="leg-reserved"></span> Reserved &nbsp;
+    <span class="leg-selected"></span> Your selection
   </p>
   <p class="locker-error" id="locker-error" hidden></p>
 </div>
 
-<style>
+<style is:global>
   .locker-picker { margin: 2rem 0; }
-  .locker-heading { font-family: var(--font-display); font-size: 1.3rem; color: var(--cream); margin: 0 0 .25rem; }
-  .locker-sub { font-size: .85rem; color: var(--cream-dim); margin: 0 0 1rem; }
+  .locker-picker .locker-heading { font-family: var(--font-display); font-size: 1.3rem; color: var(--cream); margin: 0 0 .3rem; }
+  .locker-picker .locker-sub { font-size: .85rem; color: var(--cream-dim); margin: 0 0 1rem; }
 
-  .locker-map-wrap { position: relative; display: inline-block; width: 100%; max-width: 520px; }
-  .locker-photo { display: block; width: 100%; height: auto; border-radius: 6px; }
-  .locker-svg {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    cursor: pointer;
-  }
+  .locker-map-wrap { position: relative; display: block; width: 100%; max-width: 480px; }
+  .locker-map-wrap .locker-photo { display: block; width: 100%; height: auto; border-radius: 6px; }
+  .locker-map-wrap .locker-svg  { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-  .locker-svg .lk { fill: transparent; stroke: transparent; transition: fill .15s, stroke .15s; }
-  .locker-svg .lk.avail {
-    fill: rgba(63,121,168,.18);
-    stroke: #3f79a8;
-    stroke-width: .8;
-    cursor: pointer;
-  }
-  .locker-svg .lk.avail:hover { fill: rgba(63,121,168,.38); }
-  .locker-svg .lk.selected {
-    fill: rgba(63,121,168,.55);
-    stroke: #7fb8e8;
-    stroke-width: 1.2;
-    cursor: pointer;
-  }
-  .locker-svg .lk.reserved {
-    fill: rgba(180,40,40,.25);
-    stroke: rgba(180,40,40,.6);
-    stroke-width: .6;
-    cursor: not-allowed;
-  }
-
-  .lk-num { font-size: 2.2px; fill: rgba(255,255,255,.6); pointer-events: none; }
-  .lk-x   { font-size: 5px;   fill: rgba(200,60,60,.9);  pointer-events: none; font-weight: bold; }
-
-  .locker-legend { display: flex; gap: 1.2rem; align-items: center; font-size: .8rem; color: var(--cream-dim); margin: .75rem 0 0; flex-wrap: wrap; }
-  .leg { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
-  .leg-avail    { background: rgba(63,121,168,.4);  border: 1.5px solid #3f79a8; }
-  .leg-reserved { background: rgba(180,40,40,.4);   border: 1.5px solid rgba(180,40,40,.8); }
-  .leg-selected { background: rgba(63,121,168,.7);  border: 1.5px solid #7fb8e8; }
-
-  .locker-error { color: #e06060; font-size: .9rem; margin-top: .5rem; }
+  .locker-picker .locker-legend { display: flex; gap: 1rem; align-items: center; font-size: .8rem; color: var(--cream-dim); margin: .6rem 0 0; flex-wrap: wrap; }
+  .locker-picker .leg-avail    { display:inline-block; width:14px; height:14px; border-radius:3px; border:2px solid rgba(255,255,255,.35); }
+  .locker-picker .leg-reserved { display:inline-block; width:14px; height:14px; border-radius:3px; border:2px solid rgba(200,60,60,.7); background:rgba(180,40,40,.3); }
+  .locker-picker .leg-selected { display:inline-block; width:14px; height:14px; border-radius:3px; border:2px solid #3f79a8; background:rgba(63,121,168,.35); }
+  .locker-picker .locker-error { color: #e06060; font-size: .9rem; margin-top: .5rem; }
 </style>
 
 <script>
 (function () {
-  // Locker grid layout (viewBox 0 0 100 126)
-  // 5 columns, col width 17.6, gaps ~0.8
-  const CX = [3.8, 22.2, 40.6, 59.0, 77.4]; // left x of each column
+  const CX = [3.8, 22.2, 40.6, 59.0, 77.4];
   const CW = 17.6;
-  // 5 rows, row height 16, gaps ~1.5
-  const RY = [4.5, 21.5, 38.5, 55.5, 72.5]; // top y of each row
+  const RY = [4.5, 21.5, 38.5, 55.5, 72.5];
   const RH = 16;
-
-  // Bottom row (shorter lockers, different widths)
   const BOTTOM = [
-    { x: 3.8,  w: 20.0, y: 89.5, h: 8 }, // locker 26 — wide
-    { x: 25.0, w: 17.6, y: 89.5, h: 8 }, // locker 27
-    { x: 43.6, w: 17.6, y: 89.5, h: 8 }, // locker 28 — note: gap in col 4 area
-    { x: 78.6, w: 17.6, y: 89.5, h: 8 }, // locker 29
+    { x: 3.8,  w: 20.0, y: 89.5, h: 8 },
+    { x: 25.0, w: 17.6, y: 89.5, h: 8 },
+    { x: 43.6, w: 17.6, y: 89.5, h: 8 },
+    { x: 78.6, w: 17.6, y: 89.5, h: 8 },
   ];
 
   const svg = document.getElementById('locker-svg');
   if (!svg) return;
 
-  let lockerId = null;
+  let selectedId = null;
   let lockerData = {};
 
-  function makeSvgEl(tag, attrs) {
-    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    return el;
+  function el(tag, attrs) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    return e;
   }
 
-  function buildLockers() {
+  function render() {
     svg.innerHTML = '';
     let id = 1;
-
-    for (const ry of RY) {
-      for (const cx of CX) {
-        addLocker(id++, cx, ry, CW, RH);
-      }
-    }
-    for (const b of BOTTOM) {
-      addLocker(id++, b.x, b.y, b.w, b.h);
-    }
+    for (const ry of RY) for (const cx of CX) draw(id++, cx, ry, CW, RH);
+    for (const b of BOTTOM) draw(id++, b.x, b.y, b.w, b.h);
   }
 
-  function addLocker(id, x, y, w, h) {
-    const info = lockerData[id] || { status: 'available' };
-    const status = info.status;
+  function draw(id, x, y, w, h) {
+    const reserved = (lockerData[id] || {}).status === 'reserved';
+    const selected = selectedId === id;
+    const g = el('g', {});
 
-    const g = makeSvgEl('g', { class: 'lk-group', 'data-id': id });
-
-    const rect = makeSvgEl('rect', {
-      x, y, width: w, height: h,
-      class: `lk ${status === 'reserved' ? 'reserved' : (lockerId == id ? 'selected' : 'avail')}`,
-      rx: '0.6',
+    // Rect — transparent by default, only styled when reserved or selected
+    const rect = el('rect', {
+      x, y, width: w, height: h, rx: '0.6',
+      fill:         reserved ? 'rgba(160,30,30,0.3)'   : selected ? 'rgba(63,121,168,0.35)' : 'rgba(0,0,0,0)',
+      stroke:       reserved ? 'rgba(200,60,60,0.7)'   : selected ? '#7fb8e8'               : 'rgba(0,0,0,0)',
+      'stroke-width': selected ? '1.2' : '0.5',
+      style: `cursor:${reserved ? 'not-allowed' : 'pointer'}`,
     });
     g.appendChild(rect);
 
-    // Locker number
-    const numEl = makeSvgEl('text', {
-      x: x + w / 2, y: y + h - 1.5,
-      'text-anchor': 'middle',
-      class: 'lk-num',
-    });
-    numEl.textContent = id;
-    g.appendChild(numEl);
-
-    // X for reserved
-    if (status === 'reserved') {
-      const xEl = makeSvgEl('text', {
-        x: x + w / 2, y: y + h / 2 + 1.8,
+    if (reserved) {
+      // Bold X — inline styles so Astro scoping doesn't matter
+      const x2 = el('text', {
+        x: x + w/2, y: y + h/2 + 2.5,
         'text-anchor': 'middle',
-        class: 'lk-x',
+        fill: 'rgba(220,60,60,0.95)',
+        'font-size': '7',
+        'font-weight': 'bold',
+        'font-family': 'sans-serif',
+        style: 'pointer-events:none;user-select:none;',
       });
-      xEl.textContent = '✕';
-      g.appendChild(xEl);
+      x2.textContent = '✕';
+      g.appendChild(x2);
     }
 
-    if (status !== 'reserved') {
-      g.addEventListener('click', () => selectLocker(id));
+    if (!reserved) {
+      g.addEventListener('click', () => {
+        selectedId = id;
+        const inp = document.getElementById('locker_id');
+        if (inp) (inp as HTMLInputElement).value = String(id);
+        const err = document.getElementById('locker-error');
+        if (err) { err.hidden = true; err.textContent = ''; }
+        render();
+      });
+      rect.addEventListener('mouseenter', () => {
+        if (selectedId !== id) rect.setAttribute('fill', 'rgba(63,121,168,0.18)');
+      });
+      rect.addEventListener('mouseleave', () => {
+        if (selectedId !== id) rect.setAttribute('fill', 'rgba(0,0,0,0)');
+      });
     }
+
     svg.appendChild(g);
-  }
-
-  function selectLocker(id) {
-    lockerId = id;
-    // Update hidden input
-    const inp = document.getElementById('locker_id');
-    if (inp) inp.value = id;
-    // Clear error
-    const errEl = document.getElementById('locker-error');
-    if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
-    buildLockers();
   }
 
   async function loadLockers() {
     try {
-      const res = await fetch('/api/lockers');
-      const data = await res.json();
-      if (data.ok) {
-        lockerData = {};
-        for (const l of data.lockers) lockerData[l.id] = l;
-      }
-    } catch (e) { /* silent fallback — all available */ }
-    buildLockers();
+      const r = await fetch('/api/lockers');
+      const d = await r.json();
+      if (d.ok) { lockerData = {}; for (const l of d.lockers) lockerData[l.id] = l; }
+    } catch (_) {}
+    render();
   }
 
-  // Expose reload for "locker_taken" error recovery
   window._reloadLockers = loadLockers;
-
   loadLockers();
 })();
 </script>
