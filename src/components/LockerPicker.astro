@@ -48,11 +48,13 @@
   const CW = 14;
   const RY = [5.8, 20.6, 35.4, 50.2, 65.0];
   const RH = 13.8;
-  // Bottom row: 3 lockers only (same size as regular), wide cabinet on far left excluded
+  // Bottom row: cols 3-4-5 only (cols 1-2 are a wide cabinet, not lockers)
+  // Same x/width/height as the regular grid — just a 6th row
+  const BOTTOM_Y = RY[4] + RH + 1; // 65.0 + 13.8 + 1 = ~79.8
   const BOTTOM = [
-    { x: 24.2, w: 16.5, y: 80.5, h: 13.8 },
-    { x: 41.7, w: 16.5, y: 80.5, h: 13.8 },
-    { x: 76.7, w: 16.5, y: 80.5, h: 13.8 },
+    { x: CX[2], w: CW, y: BOTTOM_Y, h: RH },
+    { x: CX[3], w: CW, y: BOTTOM_Y, h: RH },
+    { x: CX[4], w: CW, y: BOTTOM_Y, h: RH },
   ];
 
   const svg = document.getElementById('locker-svg');
