@@ -8,7 +8,7 @@
 
   <div class="locker-map-wrap">
     <img src="/images/lockers.jpg" alt="Dienstag cigar lockers" class="locker-photo" />
-    <svg id="locker-svg" class="locker-svg" viewBox="0 0 100 126" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="locker-svg" class="locker-svg" viewBox="0 0 100 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
 
   <p class="locker-legend">
@@ -37,15 +37,22 @@
 
 <script>
 (function () {
-  const CX = [3.8, 22.2, 40.6, 59.0, 77.4];
-  const CW = 17.6;
-  const RY = [4.5, 21.5, 38.5, 55.5, 72.5];
-  const RH = 16;
+  // Square image (1200×1200), viewBox 0 0 100 100
+  // Locker grid measured from photo:
+  //   Left frame: ~6.7%   Right frame ends at ~93.3%
+  //   Top crown:  ~5.8%   Bottom base starts at ~88%
+  //   5 cols × 16.5% wide, 1% gaps
+  //   5 rows × 13.8% tall, 1% gaps
+  //   Bottom row: y~81, h~6
+  const CX = [6.7, 24.2, 41.7, 59.2, 76.7];
+  const CW = 16.5;
+  const RY = [5.8, 20.6, 35.4, 50.2, 65.0];
+  const RH = 13.8;
   const BOTTOM = [
-    { x: 3.8,  w: 20.0, y: 89.5, h: 8 },
-    { x: 25.0, w: 17.6, y: 89.5, h: 8 },
-    { x: 43.6, w: 17.6, y: 89.5, h: 8 },
-    { x: 78.6, w: 17.6, y: 89.5, h: 8 },
+    { x: 6.7,  w: 16.5, y: 80.5, h: 6.5 },
+    { x: 24.2, w: 16.5, y: 80.5, h: 6.5 },
+    { x: 41.7, w: 16.5, y: 80.5, h: 6.5 },
+    { x: 76.7, w: 16.5, y: 80.5, h: 6.5 },
   ];
 
   const svg = document.getElementById('locker-svg');
