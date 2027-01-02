@@ -1,0 +1,193 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+<Layout title="Owner Dashboard — Dienstag Cigar Lounge" active="" description="Dienstag membership management dashboard.">
+  <section class="owner-section">
+    <div class="wrap">
+
+      <div id="loading-state">
+        <p class="eyebrow">Owner Dashboard</p>
+        <p class="loading-msg">Loading...</p>
+      </div>
+
+      <div id="dashboard" hidden>
+        <div class="dash-header">
+          <div>
+            <p class="eyebrow">Owner Dashboard</p>
+            <h1>Membership Overview</h1>
+          </div>
+          <div class="dash-actions">
+            <span class="member-count-badge" id="member-count-badge">— members</span>
+            <button class="btn btn-ghost sign-out-btn" id="sign-out-btn">Sign out</button>
+          </div>
+        </div>
+
+        <!-- Summary cards -->
+        <div class="summary-grid" id="summary-grid">
+          <div class="sum-card">
+            <span class="sum-label">Total members</span>
+            <span class="sum-val" id="sum-total">—</span>
+          </div>
+          <div class="sum-card">
+            <span class="sum-label">Active subscriptions</span>
+            <span class="sum-val" id="sum-active">—</span>
+          </div>
+          <div class="sum-card">
+            <span class="sum-label">Lockers assigned</span>
+            <span class="sum-val" id="sum-lockers">—</span>
+          </div>
+          <div class="sum-card">
+            <span class="sum-label">Est. monthly revenue</span>
+            <span class="sum-val" id="sum-mrr">—</span>
+          </div>
+        </div>
+
+        <!-- Member table -->
+        <div class="member-table-wrap">
+          <h2 class="section-title">Members</h2>
+          <div class="table-scroll">
+            <table class="member-table" id="member-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Tier</th>
+                  <th>Locker</th>
+                  <th>Status</th>
+                  <th>Next payment</th>
+                  <th>Member since</th>
+                </tr>
+              </thead>
+              <tbody id="member-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .owner-section { padding: 80px 0 120px; }
+  .loading-msg { color: var(--cream-dim); margin-top: 1rem; }
+
+  .dash-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 2.5rem; }
+  .dash-header h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); margin: .3rem 0 0; }
+  .dash-actions { display: flex; flex-direction: column; align-items: flex-end; gap: .7rem; }
+  .member-count-badge { font-size: .8rem; color: var(--cream-dim); }
+  .sign-out-btn { opacity: .6; font-size: .85rem; padding: .4rem .8rem; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2.5rem; }
+  @media (max-width: 700px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .sum-card { background: var(--espresso-2); border: 1px solid var(--walnut); border-radius: var(--card); padding: 1.2rem 1.4rem; }
+  .sum-label { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--cream-dim); margin-bottom: .5rem; }
+  .sum-val { font-family: var(--font-display); font-size: 2rem; color: var(--cream); }
+
+  .section-title { font-family: var(--font-display); font-size: 1.1rem; font-weight: 500; color: var(--cream); margin: 0 0 1rem; }
+
+  .table-scroll { overflow-x: auto; }
+  .member-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .member-table th {
+    text-align: left; padding: .6rem 1rem; font-size: .72rem; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--cream-dim); border-bottom: 1px solid var(--walnut);
+    white-space: nowrap;
+  }
+  .member-table td { padding: .8rem 1rem; border-bottom: 1px solid rgba(255,255,255,.05); color: var(--cream); vertical-align: middle; }
+  .member-table tbody tr:hover td { background: rgba(255,255,255,.02); }
+  .member-table .row-num { color: var(--cream-dim); font-variant-numeric: tabular-nums; }
+  .member-table .locker-num { font-family: var(--font-display); color: var(--gold); }
+  .member-table .no-locker { color: var(--cream-dim); font-style: italic; }
+
+  .sub-badge { display: inline-block; font-size: .7rem; padding: .15rem .55rem; border-radius: 99px; font-weight: 500; }
+  .badge-active   { background: rgba(92,184,92,.15);  color: #5cb85c; border: 1px solid rgba(92,184,92,.3);  }
+  .badge-canceled { background: rgba(224,96,96,.15);  color: #e06060; border: 1px solid rgba(224,96,96,.3);  }
+  .badge-trialing { background: rgba(240,173,78,.15); color: #f0ad4e; border: 1px solid rgba(240,173,78,.3); }
+  .badge-none     { background: rgba(255,255,255,.07); color: var(--cream-dim); border: 1px solid var(--walnut); }
+  .no-members { color: var(--cream-dim); font-size: .9rem; padding: 1rem; }
+</style>
+
+<script>
+  const token = localStorage.getItem('dienstag_token');
+  if (!token) window.location.href = '/login';
+
+  const memberData = JSON.parse(localStorage.getItem('dienstag_member') || '{}');
+  if (memberData.role !== 'owner') window.location.href = '/account';
+
+  function fmt(ts: number) {
+    return new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function fmtDate(s: string) {
+    return new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function money(cents: number) {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'usd' }).format((cents || 0) / 100);
+  }
+
+  async function load() {
+    try {
+      const res  = await fetch('/api/member/admin', { headers: { Authorization: `Bearer ${token}` } });
+      const data = await res.json();
+
+      if (!data.ok) { localStorage.removeItem('dienstag_token'); window.location.href = '/login'; return; }
+
+      const members: any[] = data.members || [];
+
+      document.getElementById('loading-state').hidden = true;
+      document.getElementById('dashboard').hidden = false;
+
+      // Summary
+      const active  = members.filter((m: any) => m.sub_status === 'active' || m.sub_status === 'trialing');
+      const lockers = members.filter((m: any) => m.locker_id);
+      const mrr     = active.reduce((sum: number, m: any) => sum + (m.sub_amount || 0), 0);
+
+      document.getElementById('sum-total').textContent   = String(members.length);
+      document.getElementById('sum-active').textContent  = String(active.length);
+      document.getElementById('sum-lockers').textContent = String(lockers.length);
+      document.getElementById('sum-mrr').textContent     = money(mrr);
+      document.getElementById('member-count-badge').textContent = `${members.length} member${members.length !== 1 ? 's' : ''}`;
+
+      // Table
+      const tbody = document.getElementById('member-tbody');
+      if (members.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="no-members">No members yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = members.map((m: any, i: number) => {
+        const statusClass = m.sub_status === 'active' ? 'badge-active'
+          : m.sub_status === 'trialing' ? 'badge-trialing'
+          : m.sub_status === 'canceled' ? 'badge-canceled' : 'badge-none';
+        const statusLabel = m.sub_status || 'No subscription';
+        const locker      = m.locker_id
+          ? `<span class="locker-num">Locker ${m.locker_id}</span>`
+          : `<span class="no-locker">None</span>`;
+        const nextPay     = m.sub_period_end ? fmt(m.sub_period_end) : '—';
+
+        return `<tr>
+          <td class="row-num">${i + 1}</td>
+          <td><strong>${m.full_name}</strong>${m.preferred_name && m.preferred_name !== m.full_name.split(' ')[0] ? `<br><span style="color:var(--cream-dim);font-size:.8rem;">${m.preferred_name}</span>` : ''}</td>
+          <td style="color:var(--cream-dim)">${m.email}</td>
+          <td>${m.tier || '—'}</td>
+          <td>${locker}</td>
+          <td><span class="sub-badge ${statusClass}">${statusLabel}</span></td>
+          <td style="color:var(--cream-dim)">${nextPay}</td>
+          <td style="color:var(--cream-dim)">${m.member_since ? fmtDate(m.member_since) : '—'}</td>
+        </tr>`;
+      }).join('');
+
+    } catch (_) {
+      document.getElementById('loading-state').querySelector('.loading-msg').textContent = 'Failed to load. Please refresh.';
+    }
+  }
+
+  document.getElementById('sign-out-btn')?.addEventListener('click', () => {
+    localStorage.removeItem('dienstag_token');
+    localStorage.removeItem('dienstag_member');
+    window.location.href = '/login';
+  });
+
+  load();
+</script>

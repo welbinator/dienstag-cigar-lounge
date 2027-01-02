@@ -84,6 +84,10 @@ import Layout from "../layouts/Layout.astro";
   const token = localStorage.getItem('dienstag_token');
   if (!token) window.location.href = '/login';
 
+  // Owners go to their own dashboard
+  const memberData = JSON.parse(localStorage.getItem('dienstag_member') || '{}');
+  if (memberData.role === 'owner') { window.location.href = '/owner'; }
+
   function fmt(ts: number) {
     return new Date(ts * 1000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   }

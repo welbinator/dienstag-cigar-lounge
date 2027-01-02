@@ -24,7 +24,8 @@ export async function onRequestPost({ request, env }) {
     return Response.json({
       ok: true,
       token,
-      member: { full_name: member.full_name, email: member.email, tier: member.tier },
+      role: member.role || "member",
+      member: { full_name: member.full_name, email: member.email, tier: member.tier, role: member.role || "member" },
     }, { headers: corsHeaders() });
   } catch (e) {
     return Response.json({ ok: false, error: "Server error." }, { status: 500, headers: corsHeaders() });

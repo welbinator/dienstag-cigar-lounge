@@ -68,7 +68,7 @@ import Layout from "../layouts/Layout.astro";
       if (data.ok) {
         localStorage.setItem('dienstag_token', data.token);
         localStorage.setItem('dienstag_member', JSON.stringify(data.member));
-        window.location.href = '/account';
+        window.location.href = data.member.role === 'owner' ? '/owner' : '/account';
       } else {
         errEl.textContent = data.error || 'Sign in failed.';
         errEl.hidden = false;
